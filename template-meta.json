@@ -3,5 +3,6 @@
   "short_name": "Calibre-Web Ebooks",
   "description": "Ebook library and reader with OPDS, Kobo sync, uploads and user accounts",
   "category": "Other",
-  "image": "https://raw.githubusercontent.com/two-workspaces/calibre-web/main/icon.png"
+  "image": "https://raw.githubusercontent.com/two-workspaces/calibre-web/main/icon.png",
+  "id": "7521f977-c1b2-4bbd-8403-b065419c1d61"
 }

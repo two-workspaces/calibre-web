@@ -1,0 +1,9 @@
+#!/usr/bin/with-contenv bash
+# shellcheck shell=bash
+# Railway: same as upstream's run, but through /railway/run-calibre-web, which serves a
+# notice page when the setup found a bad variable or Calibre-Web exits right after start.
+export CALIBRE_DBPATH=/config
+
+exec \
+    s6-notifyoncheck -d -n 300 -w 1000 -c "nc -z localhost 8083" \
+        /railway/run-calibre-web

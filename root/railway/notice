@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+"""Serve a 'Calibre-Web is not running' page on port 8083 for every path, with 200 so the
+Railway healthcheck passes and the visitor sees what to fix instead of a crash loop."""
+import html
+import sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+reason = open(sys.argv[1], encoding="utf-8", errors="replace").read().strip()
+page = f"""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Calibre-Web is not running</title>
+<body style="font:16px/1.5 system-ui,sans-serif;max-width:40em;margin:4em auto;padding:0 1em">
+<h1>Calibre-Web is not running</h1>
+<p>{html.escape(reason)}</p>
+<p>Open this service's <b>Variables</b> tab on Railway, fix the value, and redeploy. The
+service's <b>Deploy Logs</b> show the same message. Your library and settings on the
+volume are untouched.</p>
+</body>""".encode()
+
+
+class Handler(BaseHTTPRequestHandler):
+    def do_HEAD(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(page)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+
+    def do_GET(self):
+        self.do_HEAD()
+        self.wfile.write(page)
+
+    def log_message(self, *args):
+        pass
+
+
+print(f"[railway] notice page: {reason}", flush=True)
+ThreadingHTTPServer(("0.0.0.0", 8083), Handler).serve_forever()

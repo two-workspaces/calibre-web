@@ -1,0 +1,28 @@
+#!/usr/bin/with-contenv bash
+# shellcheck shell=bash
+# Runs Calibre-Web like upstream. If the Railway setup left a notice (a bad variable), or
+# Calibre-Web stops within 60 s of starting, serve a notice page on its port instead of
+# crash-looping; a later exit passes through so s6 restarts it.
+export CALIBRE_DBPATH=/config
+notice=/run/railway/notice
+
+if [[ -s "$notice" ]]; then
+    exec python3 /railway/notice "$notice"
+fi
+
+cd /app/calibre-web || exit 1
+started=$(date +%s)
+s6-setuidgid abc python3 /app/calibre-web/cps.py &
+pid=$!
+stopping=
+trap 'stopping=1; kill -TERM "$pid" 2>/dev/null' TERM INT
+wait "$pid"; rc=$?
+while kill -0 "$pid" 2>/dev/null; do wait "$pid"; rc=$?; done
+[[ -n "$stopping" ]] && exit "$rc"
+if (( $(date +%s) - started < 60 )); then
+    mkdir -p /run/railway
+    echo "Calibre-Web stopped right after starting (exit code $rc). The deploy logs above this line say why." > "$notice"
+    echo "[railway] Calibre-Web exited with $rc within a minute of starting: showing a notice page on port 8083"
+    exec python3 /railway/notice "$notice"
+fi
+exit "$rc"

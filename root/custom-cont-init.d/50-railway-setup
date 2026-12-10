@@ -1,0 +1,68 @@
+#!/usr/bin/with-contenv bash
+# shellcheck shell=bash
+# Railway first-boot setup, run by linuxserver's init after it has created /config/app.db
+# and before Calibre-Web starts:
+# - seeds an empty Calibre library at /config/books (the volume) and points Calibre-Web at
+#   it, so it starts with a working library instead of the "configure database" step;
+# - on the first boot only: uploads on, session protection "basic" (Railway's edge
+#   addresses change, and "strong" logs users out when they do), sign-up and anonymous
+#   browsing stay off;
+# - on every boot: the admin account takes CALIBRE_ADMIN_USERNAME and
+#   CALIBRE_ADMIN_PASSWORD, so upstream's default admin/admin123 never works and the
+#   variable is the password reset.
+# A bad variable leaves a notice in /run/railway/notice, which the service shows on its
+# port instead of starting Calibre-Web.
+log() { echo "[railway] $*"; }
+notice() { mkdir -p /run/railway; echo "$*" > /run/railway/notice; log "$*"; exit 0; }
+
+rm -f /run/railway/notice
+LIB=/config/books
+mkdir -p "$LIB"
+if [[ ! -f "$LIB/metadata.db" ]] && [[ -z "$(ls -A "$LIB" 2>/dev/null)" ]]; then
+    cp /defaults/railway/metadata.db "$LIB/metadata.db"
+    # Give this library its own id instead of the one in the shipped file.
+    sqlite3 "$LIB/metadata.db" "UPDATE library_id SET uuid = '$(python3 -c 'import uuid; print(uuid.uuid4())')';"
+    log "seeded an empty Calibre library at $LIB"
+fi
+lsiown -R abc:abc "$LIB"
+
+user="${CALIBRE_ADMIN_USERNAME:-admin}"
+pass="${CALIBRE_ADMIN_PASSWORD:-}"
+[[ -z "$pass" ]] && notice "CALIBRE_ADMIN_PASSWORD is empty. Set it to a password of 8 characters or more (the template generates one) so the default admin/admin123 login can't be used."
+(( ${#pass} < 8 )) && notice "CALIBRE_ADMIN_PASSWORD is shorter than 8 characters. Set a longer password."
+[[ "$user" =~ ^[A-Za-z0-9._@-]{1,64}$ ]] || notice "CALIBRE_ADMIN_USERNAME may only use letters, digits and . _ @ - (1 to 64 characters)."
+[[ "${user,,}" == guest ]] && notice "CALIBRE_ADMIN_USERNAME can't be Guest: Calibre-Web keeps that name for anonymous visitors."
+
+first=
+[[ -f /config/.railway-setup-done ]] || first=1
+
+CW_USER="$user" CW_PASS="$pass" CW_FIRST="$first" CW_LIB="$LIB" \
+    /lsiopy/bin/python3 - <<'PY' || notice "The admin account could not be set up (see the lines above in the deploy logs)."
+import os, sqlite3, sys
+from werkzeug.security import generate_password_hash
+
+db = sqlite3.connect("/config/app.db")
+admin = db.execute("SELECT id, name FROM user WHERE role & 1 ORDER BY id LIMIT 1").fetchone()
+if not admin:
+    sys.exit("[railway] no admin account in /config/app.db")
+user = os.environ["CW_USER"]
+clash = db.execute("SELECT id FROM user WHERE lower(name) = lower(?) AND id != ?", (user, admin[0])).fetchone()
+if clash:
+    sys.exit(f"[railway] another account is already called {user}; choose a different CALIBRE_ADMIN_USERNAME")
+db.execute("UPDATE user SET name = ?, password = ? WHERE id = ?",
+           (user, generate_password_hash(os.environ["CW_PASS"]), admin[0]))
+if os.environ["CW_FIRST"]:
+    db.execute("""UPDATE settings SET config_calibre_dir = ?, config_uploading = 1,
+                  config_session = 0, config_public_reg = 0, config_anonbrowse = 0""",
+               (os.environ["CW_LIB"],))
+db.commit()
+if admin[1] != user:
+    print(f"[railway] admin account renamed from {admin[1]} to {user}")
+print(f"[railway] admin password for {user} set from CALIBRE_ADMIN_PASSWORD")
+PY
+
+if [[ -n "$first" ]]; then
+    touch /config/.railway-setup-done
+    log "first boot: library at $LIB, uploads on, sign-up and anonymous browsing off"
+fi
+lsiown abc:abc /config/app.db

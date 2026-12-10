@@ -1,0 +1,54 @@
+{
+  "services": {
+    "73d7ad7c-735f-45e8-b141-b8ed4c9af4c6": {
+      "icon": "https://raw.githubusercontent.com/two-workspaces/calibre-web/main/icon.png",
+      "name": "calibre-web",
+      "deploy": {
+        "startCommand": null,
+        "healthcheckPath": "/login",
+        "restartPolicyType": "ON_FAILURE",
+        "restartPolicyMaxRetries": 10
+      },
+      "source": {
+        "repo": "https://github.com/two-workspaces/calibre-web",
+        "rootDirectory": null
+      },
+      "variables": {
+        "PORT": {
+          "isOptional": false,
+          "description": "Port Calibre-Web listens on. Do not change.",
+          "defaultValue": "8083"
+        },
+        "CALIBRE_ADMIN_USERNAME": {
+          "isOptional": false,
+          "description": "Admin username.",
+          "defaultValue": "admin"
+        },
+        "CALIBRE_ADMIN_PASSWORD": {
+          "isOptional": false,
+          "description": "Admin password, generated for you. It is applied on every start: change it here and redeploy to reset it.",
+          "defaultValue": "${{secret(24, \"abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789\")}}"
+        },
+        "TZ": {
+          "isOptional": true,
+          "description": "Time zone for logs and scheduled tasks, e.g. Europe/Berlin.",
+          "defaultValue": "Etc/UTC"
+        }
+      },
+      "networking": {
+        "serviceDomains": {
+          "<hasDomain>:8083": {
+            "port": 8083
+          }
+        },
+        "tcpProxies": {}
+      },
+      "volumeMounts": {
+        "4b4db616-4c31-4c06-9153-c2d0fcaa637e": {
+          "mountPath": "/config"
+        }
+      }
+    }
+  },
+  "buckets": {}
+}

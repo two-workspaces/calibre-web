@@ -1,0 +1,8 @@
+#!/usr/bin/with-contenv bash
+# shellcheck shell=bash
+# Railway counts the kernel's cache of files read or written (uploaded books, covers,
+# downloads) as the service's memory and never frees it without memory pressure; drop it
+# for the volume every 15 minutes.
+while sleep 900; do
+    nice -n 19 python3 /railway/drop-file-cache /config /tmp
+done

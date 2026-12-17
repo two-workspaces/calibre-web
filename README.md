@@ -2,7 +2,7 @@
 
 [![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/new/template/calibre-web-ebooks?referralCode=sLjDXb&utm_medium=integration&utm_source=button&utm_campaign=calibre-web)
 
-[Calibre-Web](https://github.com/janeczku/calibre-web) is a web app for browsing, reading and downloading the ebooks in a Calibre library: search and filter by author, series, tag or language, read EPUB, PDF and comics in the browser, upload new books and edit their metadata and covers, keep shelves and reading status per user, and serve the library to ereader apps over OPDS or straight to a Kobo with its built-in sync. This template runs Calibre-Web 0.6.27 (the linuxserver.io image) on Railway with an empty library and your settings on a persistent volume, and an admin account set from your variables instead of upstream's default login.
+[Calibre-Web](https://github.com/janeczku/calibre-web) is a web app for browsing, reading and downloading the ebooks in a Calibre library: search and filter by author, series, tag or language, read EPUB, PDF and comics in the browser, upload new books and edit their metadata and covers, keep shelves and reading status per user, and serve the library to ereader apps over OPDS or straight to a Kobo with its built-in sync. This template runs Calibre-Web 0.6.28 (the linuxserver.io image) on Railway with an empty library and your settings on a persistent volume, and an admin account set from your variables instead of upstream's default login.
 
 ## About Hosting Calibre-Web
 
@@ -48,7 +48,7 @@ Deploy, wait for the green check, and open the Railway domain. Sign in as `admin
 - **Never crash-looping:** if a variable is wrong (an empty or short password, a bad username) or Calibre-Web stops within a minute of starting, the service shows a "Calibre-Web is not running" page and the deploy logs say what to fix.
 - **Memory:** Calibre-Web idles around 100–150 MB. Linux keeps uploaded and read books in its page cache, which Railway counts as the service's memory, so the template drops that cache every 15 minutes.
 - **Healthcheck:** `/login`.
-- **Image:** `linuxserver/calibre-web:0.6.27-ls413`, pinned, plus a small first-boot script. Runs as linuxserver's `abc` user (uid 911) like upstream.
+- **Image:** `linuxserver/calibre-web:0.6.28-ls414`, pinned, plus a small first-boot script. Runs as linuxserver's `abc` user (uid 911) like upstream.
 
 ## Why Deploy Calibre-Web on Railway?
 

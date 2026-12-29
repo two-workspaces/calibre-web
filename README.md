@@ -48,7 +48,7 @@ Deploy, wait for the green check, and open the Railway domain. Sign in as `admin
 - **Never crash-looping:** if a variable is wrong (an empty or short password, a bad username) or Calibre-Web stops within a minute of starting, the service shows a "Calibre-Web is not running" page and the deploy logs say what to fix.
 - **Memory:** Calibre-Web idles around 100–150 MB. Linux keeps uploaded and read books in its page cache, which Railway counts as the service's memory, so the template drops that cache every 15 minutes.
 - **Healthcheck:** `/login`.
-- **Image:** `linuxserver/calibre-web:0.6.28-ls414`, pinned, plus a small first-boot script. Runs as linuxserver's `abc` user (uid 911) like upstream.
+- **Image:** `linuxserver/calibre-web:0.6.28-ls416`, pinned, plus a small first-boot script. Runs as linuxserver's `abc` user (uid 911) like upstream.
 
 ## Why Deploy Calibre-Web on Railway?
 
